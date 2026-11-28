@@ -11,6 +11,7 @@
     method: HEAD
     status_code: [200, 404]
   register: hashicorp_repo_probe
+  check_mode: false
   when: ansible_facts['distribution'] == 'Fedora'
 
 - name: Use the previous Fedora release's repository

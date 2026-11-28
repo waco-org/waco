@@ -7,5 +7,6 @@ scenario:
     - syntax
     - create
     - converge
+    - check
     - verify
     - destroy

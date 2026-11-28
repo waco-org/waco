@@ -67,6 +67,21 @@ waco_org.waco.<role>` shows them.
 The distro Python is left to the system. Python versions for development come from uv, which
 each user runs in their own home.
 
+### Check mode
+
+On a machine Waco has already provisioned, `--check --diff` shows what a run would change
+without changing it (through `waco-provision`: `waco-provision -- --check --diff`). A clean
+check reports `changed=0`. Two limits:
+
+- A command that would run, such as `lpadmin`, `firewall-cmd` or the Eclipse plugin install,
+  shows as `skipping`, not `changed`; with `-v` its message reads "Command would have run if
+  not in check mode".
+- Something still to be installed, such as a new uv or Eclipse release, is reported as a
+  download; what follows from it (unpacking, configuring) can't be shown until it is on disk.
+
+A first run can't be checked: packages from repositories not yet added can't be resolved.
+The Molecule scenarios run in check mode after the idempotence step.
+
 ## Supported platforms
 
 Every release of Rocky Linux, Fedora and Ubuntu LTS that is in active maintenance (not just

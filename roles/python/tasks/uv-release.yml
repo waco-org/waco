@@ -17,10 +17,14 @@
       ansible.builtin.package:
         name: tar
 
+    # Also in check mode, so the download task below has a path; the always
+    # section removes it.
     - name: Create a temporary directory for the download
       ansible.builtin.tempfile:
         state: directory
       register: python_uv_tmp
+      changed_when: false
+      check_mode: false
 
     - name: Download the uv release
       ansible.builtin.get_url:
@@ -42,10 +46,15 @@
           - --strip-components=1
         owner: root
         group: root
+      # In check mode the download above reports the change, but there is no
+      # archive to look into.
+      when: not ansible_check_mode
 
   always:
     - name: Remove the temporary directory
       ansible.builtin.file:
         path: "{{ python_uv_tmp.path }}"
         state: absent
+      changed_when: false
+      check_mode: false
       when: python_uv_tmp.path is defined
