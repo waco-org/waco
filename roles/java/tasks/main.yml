@@ -64,12 +64,14 @@
 
     # Temurin registers java with a higher priority than the distro JDKs, so the
     # alternatives are set by hand. The registered path is found by comparing
-    # real paths, as it differs between distros and packages.
+    # real paths, as it differs between distros and packages. In check mode the
+    # script runs but changes nothing, so it reports what it would change.
     - name: Set the default JDK to Java {{ java_default_version }}
       ansible.builtin.shell:
         executable: /bin/bash
         cmd: |
           set -euo pipefail
+          dry_run={{ ansible_check_mode | ternary('yes', '') }}
           want=$(readlink -f "{{ java_home }}/bin/{{ item }}")
           for path in $(update-alternatives --display {{ item }} | sed -n 's#^\(/[^ ]*\) - .*#\1#p'); do
             if [ "$(readlink -f "$path")" = "$want" ]; then
@@ -77,18 +79,26 @@
                  update-alternatives --display {{ item }} | grep -q manual; then
                 echo unchanged
               else
-                update-alternatives --set {{ item }} "$path" >/dev/null
+                if [ -z "$dry_run" ]; then
+                  update-alternatives --set {{ item }} "$path" >/dev/null
+                fi
                 echo changed
               fi
               exit 0
             fi
           done
+          # In check mode the JDK may not be installed yet.
+          if [ -n "$dry_run" ]; then
+            echo changed
+            exit 0
+          fi
           echo "no {{ item }} alternative for $want" >&2
           exit 1
       vars:
         java_home: "{{ (java_jdks | selectattr('version', 'eq', java_default_version | int) | first).home }}"
       register: java_alternative
       changed_when: java_alternative.stdout == 'changed'
+      check_mode: false
       become: true
       loop: [java, javac]
 

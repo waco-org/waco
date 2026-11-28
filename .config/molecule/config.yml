@@ -30,6 +30,8 @@ provisioner:
 verifier:
   name: testinfra
 
+# check runs the converge playbook again with --check, as on a machine already
+# provisioned: it must get through without errors.
 scenario:
   test_sequence:
     - destroy
@@ -37,5 +39,6 @@ scenario:
     - create
     - converge
     - idempotence
+    - check
     - verify
     - destroy

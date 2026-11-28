@@ -7,6 +7,7 @@
     url: "{{ eclipse_epp_url }}/release.xml"
     return_content: true
   register: eclipse_index
+  check_mode: false
   when: eclipse_release == 'latest'
 
 - name: Choose the release
@@ -37,6 +38,7 @@
     prefix: waco-eclipse.
   register: eclipse_tmp
   changed_when: false
+  check_mode: false
 
 - name: Install and configure the release
   block:
@@ -63,8 +65,12 @@
         eclipse_installed_package: "{{ ((eclipse_marker_content.content | b64decode).split() + ['java'])[1] }}"
       register: eclipse_removed
 
+    - name: Record whether the release is to be installed
+      ansible.builtin.set_fact:
+        eclipse_install_pending: "{{ not eclipse_installed.stat.exists or eclipse_removed is changed }}"
+
     - name: Install the release
-      when: not eclipse_installed.stat.exists or eclipse_removed is changed
+      when: eclipse_install_pending
       block:
         - name: Install the tools to unpack it
           ansible.builtin.package:
@@ -76,6 +82,7 @@
             url: "{{ eclipse_epp_url }}/{{ eclipse_version }}/R/{{ eclipse_archive }}.sha512"
             return_content: true
           register: eclipse_sha512
+          check_mode: false
 
         - name: Download the archive
           ansible.builtin.get_url:
@@ -101,6 +108,8 @@
             remote_src: true
             extra_opts: [--strip-components=1, --no-same-owner]
           become: true
+          # In check mode the download reports the change, but there is no archive.
+          when: not ansible_check_mode
 
         - name: Mark the install as Waco's
           ansible.builtin.copy:
@@ -111,75 +120,81 @@
             mode: "0644"
           become: true
 
-    - name: Find the package's product plugin
-      ansible.builtin.find:
-        paths: "{{ eclipse_home }}/plugins"
-        patterns: org.eclipse.epp.package.{{ eclipse_package }}_*
-        file_type: directory
-      register: eclipse_product
+    # In check mode a release still to be installed isn't on disk, so there is
+    # nothing to configure yet: the install's changes are reported above.
+    - name: Configure the release
+      when: not (ansible_check_mode and eclipse_install_pending)
+      block:
+        - name: Find the package's product plugin
+          ansible.builtin.find:
+            paths: "{{ eclipse_home }}/plugins"
+            patterns: org.eclipse.epp.package.{{ eclipse_package }}_*
+            file_type: directory
+          register: eclipse_product
 
-    # The scheduler reads its preferences from the p2 profile, which falls back
-    # to these defaults, so the check stays off unless a user turns it on.
-    - name: Turn off the update check
-      ansible.builtin.lineinfile:
-        path: "{{ (eclipse_product.files | map(attribute='path') | sort | last) ~ '/plugin_customization.ini' }}"
-        regexp: '^org\.eclipse\.equinox\.p2\.ui\.sdk\.scheduler/enabled='
-        line: org.eclipse.equinox.p2.ui.sdk.scheduler/enabled=false
-      become: true
+        # The scheduler reads its preferences from the p2 profile, which falls back
+        # to these defaults, so the check stays off unless a user turns it on.
+        - name: Turn off the update check
+          ansible.builtin.lineinfile:
+            path: "{{ (eclipse_product.files | map(attribute='path') | sort | last) ~ '/plugin_customization.ini' }}"
+            regexp: '^org\.eclipse\.equinox\.p2\.ui\.sdk\.scheduler/enabled='
+            line: org.eclipse.equinox.p2.ui.sdk.scheduler/enabled=false
+          become: true
 
-    - name: List the installed plugins
-      ansible.builtin.command:
-        argv: ["{{ eclipse_home }}/eclipse", -nosplash, -application, org.eclipse.equinox.p2.director,
-               -listInstalledRoots]
-      environment:
-        HOME: "{{ eclipse_tmp.path }}"
-      register: eclipse_roots
-      changed_when: false
-      become: true
-      when: eclipse_plugins | length > 0
+        - name: List the installed plugins
+          ansible.builtin.command:
+            argv: ["{{ eclipse_home }}/eclipse", -nosplash, -application, org.eclipse.equinox.p2.director,
+                   -listInstalledRoots]
+          environment:
+            HOME: "{{ eclipse_tmp.path }}"
+          register: eclipse_roots
+          changed_when: false
+          check_mode: false
+          become: true
+          when: eclipse_plugins | length > 0
 
-    - name: Install the missing plugins
-      ansible.builtin.command:
-        argv: ["{{ eclipse_home }}/eclipse", -nosplash, -application, org.eclipse.equinox.p2.director,
-               -repository, "{{ (eclipse_missing | map(attribute='repository') | unique + [eclipse_release_repo]) | join(',') }}",
-               -installIU, "{{ eclipse_missing | map(attribute='iu') | join(',') }}"]
-      environment:
-        HOME: "{{ eclipse_tmp.path }}"
-      vars:
-        eclipse_roots_ius: "{{ eclipse_roots.stdout_lines | map('regex_replace', '/.*', '') }}"
-        eclipse_missing: "{{ eclipse_plugins | rejectattr('iu', 'in', eclipse_roots_ius) }}"
-        eclipse_release_repo: https://download.eclipse.org/releases/{{ eclipse_version }}
-      changed_when: true
-      become: true
-      when: eclipse_plugins | length > 0 and eclipse_missing | length > 0
+        - name: Install the missing plugins
+          ansible.builtin.command:
+            argv: ["{{ eclipse_home }}/eclipse", -nosplash, -application, org.eclipse.equinox.p2.director,
+                   -repository, "{{ (eclipse_missing | map(attribute='repository') | unique + [eclipse_release_repo]) | join(',') }}",
+                   -installIU, "{{ eclipse_missing | map(attribute='iu') | join(',') }}"]
+          environment:
+            HOME: "{{ eclipse_tmp.path }}"
+          vars:
+            eclipse_roots_ius: "{{ eclipse_roots.stdout_lines | map('regex_replace', '/.*', '') }}"
+            eclipse_missing: "{{ eclipse_plugins | rejectattr('iu', 'in', eclipse_roots_ius) }}"
+            eclipse_release_repo: https://download.eclipse.org/releases/{{ eclipse_version }}
+          changed_when: true
+          become: true
+          when: eclipse_plugins | length > 0 and eclipse_missing | length > 0
 
-    # The archive's icon.xpm doesn't show on Rocky 10, whose gdk-pixbuf has no
-    # XPM loader; the platform plugin carries PNGs.
-    - name: Find the platform plugin
-      ansible.builtin.find:
-        paths: "{{ eclipse_home }}/plugins"
-        patterns: org.eclipse.platform_*
-        file_type: directory
-      register: eclipse_platform
+        # The archive's icon.xpm doesn't show on Rocky 10, whose gdk-pixbuf has no
+        # XPM loader; the platform plugin carries PNGs.
+        - name: Find the platform plugin
+          ansible.builtin.find:
+            paths: "{{ eclipse_home }}/plugins"
+            patterns: org.eclipse.platform_*
+            file_type: directory
+          register: eclipse_platform
 
-    - name: Add the launcher
-      ansible.builtin.template:
-        src: eclipse.desktop.j2
-        dest: /usr/share/applications/waco-eclipse-{{ eclipse_version }}.desktop
-        owner: root
-        group: root
-        mode: "0644"
-      vars:
-        eclipse_icon: "{{ (eclipse_platform.files | map(attribute='path') | sort | last) ~ '/eclipse256.png' }}"
-      become: true
+        - name: Add the launcher
+          ansible.builtin.template:
+            src: eclipse.desktop.j2
+            dest: /usr/share/applications/waco-eclipse-{{ eclipse_version }}.desktop
+            owner: root
+            group: root
+            mode: "0644"
+          vars:
+            eclipse_icon: "{{ (eclipse_platform.files | map(attribute='path') | sort | last) ~ '/eclipse256.png' }}"
+          become: true
 
-    - name: Put eclipse on the PATH
-      ansible.builtin.file:
-        src: "{{ eclipse_home }}/eclipse"
-        dest: /usr/local/bin/eclipse
-        state: link
-        force: true
-      become: true
+        - name: Put eclipse on the PATH
+          ansible.builtin.file:
+            src: "{{ eclipse_home }}/eclipse"
+            dest: /usr/local/bin/eclipse
+            state: link
+            force: true
+          become: true
 
   always:
     - name: Remove the temporary directory
@@ -187,6 +202,7 @@
         path: "{{ eclipse_tmp.path }}"
         state: absent
       changed_when: false
+      check_mode: false
       become: true
 
 - name: Find the other releases installed by Waco
