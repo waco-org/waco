@@ -1,5 +1,21 @@
 ---
+# Where the app catalog marks VirtualBox unavailable (Fedora 45: Oracle has no
+# repository), the role must stop with its own message. Once Oracle publishes
+# one the role succeeds there and this scenario fails: drop the catalog line.
 - name: Converge
   hosts: all
-  roles:
-    - role: waco_org.waco.virtualbox
+  vars:
+    test_catalog: "{{ lookup('file', playbook_dir ~ '/../../../roles/apps/vars/catalog.yml') | from_yaml }}"
+    test_unavailable: >-
+      {{ ((ansible_facts['distribution'] | lower) ~ '-' ~ ansible_facts['distribution_major_version'])
+         in (test_catalog.apps_catalog.virtualbox.sources | dict2items
+            | selectattr('value.unavailable', 'defined') | map(attribute='key') | list) }}
+  tasks:
+    - name: Install VirtualBox
+      ansible.builtin.include_role:
+        name: waco_org.waco.virtualbox
+      when: not test_unavailable
+
+    - name: Try to install VirtualBox where Oracle has no repository
+      ansible.builtin.include_tasks: unavailable.yml
+      when: test_unavailable

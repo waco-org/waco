@@ -5,7 +5,7 @@
 Where each app in the catalog comes from on each distribution. A ✓ means that the `apps`
 scenario passed on that distribution with that source.
 
-| App | Description | rockylinux10 | rockylinux9 | fedora44 | fedora43 | ubuntu2604 | ubuntu2404 | ubuntu2204 | centos-stream10 | centos-stream9 |
+| App | Description | rockylinux10 | rockylinux9 | fedora45 | fedora44 | ubuntu2604 | ubuntu2404 | ubuntu2204 | centos-stream10 | centos-stream9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `dropbox` | Dropbox client | flatpak `com.dropbox.Client` ✓ | flatpak `com.dropbox.Client` ✓ | flatpak `com.dropbox.Client` ✓ | flatpak `com.dropbox.Client` ✓ | package `nautilus-dropbox` ✓ | package `nautilus-dropbox` ✓ | package `nautilus-dropbox` ✓ | flatpak `com.dropbox.Client` ✓ | flatpak `com.dropbox.Client` ✓ |
 | `eclipse` | Eclipse IDE | role `eclipse` ✓ | role `eclipse` ✓ | role `eclipse` ✓ | role `eclipse` ✓ | role `eclipse` ✓ | role `eclipse` ✓ | role `eclipse` ✓ | role `eclipse` ✓ | role `eclipse` ✓ |
@@ -17,7 +17,7 @@ scenario passed on that distribution with that source.
 | `simple-scan` | Document scanner | package `simple-scan` ✓ | package `simple-scan` ✓ | package `simple-scan` ✓ | package `simple-scan` ✓ | package `simple-scan` ✓ | package `simple-scan` ✓ | package `simple-scan` ✓ | package `simple-scan` ✓ | package `simple-scan` ✓ |
 | `transmission` | Transmission, BitTorrent client | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ | package `transmission-gtk` ✓ |
 | `vagrant` | HashiCorp Vagrant, development environments | role `hashicorp` ✓ | role `hashicorp` ✓ | role `hashicorp` ✓ | role `hashicorp` ✓ | role `hashicorp` ✓ | role `hashicorp` ✓ | role `hashicorp` ✓ | role `hashicorp` ✓ | role `hashicorp` ✓ |
-| `virtualbox` | Oracle VirtualBox | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ |
+| `virtualbox` | Oracle VirtualBox | role `virtualbox` ✓ | role `virtualbox` ✓ | unavailable ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ | role `virtualbox` ✓ |
 | `vscode` | Visual Studio Code | role `vscode` ✓ | role `vscode` ✓ | role `vscode` ✓ | role `vscode` ✓ | role `vscode` ✓ | role `vscode` ✓ | role `vscode` ✓ | role `vscode` ✓ | role `vscode` ✓ |
 
 ## Notes
@@ -32,3 +32,4 @@ scenario passed on that distribution with that source.
 - `libreoffice`, `el10`: EL9 has LibreOffice 7.1 (2021), far behind; RHEL 10 dropped it
 - `libreoffice`, `el9`: EL9 has LibreOffice 7.1 (2021), far behind; RHEL 10 dropped it
 - `libreoffice`, `ubuntu-22.04`: the distro has LibreOffice 7.3 (2022), far behind; the snap is Canonical's
+- `virtualbox`, `fedora-45`: no Oracle repository for Fedora 45

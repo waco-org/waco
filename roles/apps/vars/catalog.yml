@@ -127,6 +127,9 @@ apps_catalog:
     description: Oracle VirtualBox
     check: {command: vboxmanage}
     sources:
+      # Oracle publishes no fedora/45 repository yet, and its Fedora 44 RPMs
+      # need libvpx.so.9, which Fedora 45 replaced with .so.12
+      fedora-45: {unavailable: no Oracle repository for Fedora 45}
       default: {role: virtualbox}
 
   vscode:

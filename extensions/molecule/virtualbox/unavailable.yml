@@ -1,0 +1,24 @@
+---
+# Shared with virtualbox-fallback: the role must fail for the right reason,
+# and the tests are told to expect no VirtualBox.
+- name: Include the role, which must fail
+  block:
+    - name: Include the role
+      ansible.builtin.include_role:
+        name: waco_org.waco.virtualbox
+
+    - name: Report that the role did not fail
+      ansible.builtin.fail:
+        msg: the virtualbox role should fail where the catalog marks VirtualBox unavailable
+  rescue:
+    - name: Check that it failed for the right reason
+      ansible.builtin.assert:
+        that: "'Oracle has no repository' in ansible_failed_result.msg"
+        fail_msg: "{{ ansible_failed_result.msg }}"
+
+    - name: Tell the tests
+      ansible.builtin.copy:
+        content: "unavailable\n"
+        dest: /var/tmp/waco-virtualbox-unavailable
+        mode: "0644"
+      become: true

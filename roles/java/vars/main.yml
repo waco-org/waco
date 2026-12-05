@@ -12,7 +12,6 @@ java_openjdk_versions:
   # October 2024
   el9: [8, 17, 21, 25]
   el10: [21, 25]
-  fedora-43: [21, 25]
   fedora: [25]
 
 # As apps_platform_keys in the apps role

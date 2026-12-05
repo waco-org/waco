@@ -14,6 +14,26 @@
 # would only be used when the download fails, so a stale or expired file would
 # go unnoticed until the one moment it was needed.
 
+# Oracle publishes a Fedora release's repository some months after the
+# release, if at all; until then there is nothing to install.
+- name: Check that Oracle has a repository for this Fedora release
+  ansible.builtin.uri:
+    url: "{{ virtualbox_rpm_baseurl | replace('$basearch', ansible_facts['architecture']) }}/repodata/repomd.xml"
+    method: HEAD
+    status_code: [200, 404]
+  register: virtualbox_repo_probe
+  check_mode: false
+  when: ansible_facts['distribution'] == 'Fedora'
+
+- name: Stop if it has none
+  ansible.builtin.fail:
+    msg: >-
+      VirtualBox: Oracle has no repository for Fedora {{ ansible_facts['distribution_major_version'] }}
+      ({{ virtualbox_rpm_baseurl }}). Leave virtualbox out on this machine (waco_apps_exclude).
+  when:
+    - ansible_facts['distribution'] == 'Fedora'
+    - virtualbox_repo_probe.status == 404
+
 - name: Install the shipped signing key
   ansible.builtin.copy:
     src: "{{ virtualbox_key_src }}"
@@ -25,7 +45,7 @@
   ansible.builtin.yum_repository:
     name: virtualbox
     description: Oracle VirtualBox
-    baseurl: "https://download.virtualbox.org/virtualbox/rpm/{{ virtualbox_rpm_distro }}/{{ ansible_facts['distribution_major_version'] }}/$basearch"
+    baseurl: "{{ virtualbox_rpm_baseurl }}"
     gpgkey: "file://{{ virtualbox_key_path }}"
     gpgcheck: true
     repo_gpgcheck: true

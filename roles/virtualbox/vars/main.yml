@@ -11,3 +11,4 @@ virtualbox_in_container: "{{ ansible_facts['virtualization_role'] | default('') 
 # Kernel headers, for building the modules
 virtualbox_headers_running: "{{ (ansible_facts['os_family'] == 'RedHat') | ternary('kernel-devel-', 'linux-headers-') }}{{ ansible_facts['kernel'] }}"
 virtualbox_headers_newest: "{{ (ansible_facts['os_family'] == 'RedHat') | ternary('kernel-devel', 'linux-headers-generic') }}"
+virtualbox_rpm_baseurl: "https://download.virtualbox.org/virtualbox/rpm/{{ virtualbox_rpm_distro }}/{{ ansible_facts['distribution_major_version'] }}/$basearch"
