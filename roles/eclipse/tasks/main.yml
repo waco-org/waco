@@ -10,10 +10,29 @@
   check_mode: false
   when: eclipse_release == 'latest'
 
+- name: List the December releases
+  ansible.builtin.set_fact:
+    eclipse_decembers: "{{ eclipse_index.content | regex_findall('<(?:past|present)>(\\d{4}-12)/R<') | sort }}"
+  when: eclipse_release == 'latest'
+
+# The index lists a release as present some days before its archives are
+# published (2026-12 was listed while only RC1 was out), so the newest one is
+# used only once its archive's checksum is there.
+- name: Check that the newest December release is published
+  ansible.builtin.uri:
+    url: >-
+      {{ eclipse_epp_url }}/{{ eclipse_decembers | last }}/R/eclipse-{{ eclipse_package }}-{{
+      eclipse_decembers | last }}-R-linux-gtk-{{ eclipse_arch }}.tar.gz.sha512
+    method: HEAD
+    status_code: [200, 404]
+  register: eclipse_newest
+  check_mode: false
+  when: eclipse_release == 'latest'
+
 - name: Choose the release
   ansible.builtin.set_fact:
     eclipse_version: >-
-      {{ (eclipse_index.content | regex_findall('<(?:past|present)>(\d{4}-12)/R<') | sort | last)
+      {{ (eclipse_decembers[-1] if eclipse_newest.status == 200 else eclipse_decembers[-2])
          if eclipse_release == 'latest' else eclipse_release }}
 
 - name: Check the release's name
