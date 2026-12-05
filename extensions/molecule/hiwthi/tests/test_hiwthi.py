@@ -13,5 +13,8 @@ def test_tools(host, command):
     assert host.run(command).rc == 0
 
 
-def test_no_hiwthi_yet(host):
-    assert not host.file('/usr/local/bin/hiwthi').exists
+# The release replaced the fake 0.0.0
+def test_hiwthi(host):
+    f = host.file('/usr/local/bin/hiwthi')
+    assert f.user == 'root' and f.mode == 0o755
+    assert host.check_output('/usr/local/bin/hiwthi --version') == 'hiwthi 0.0.1'

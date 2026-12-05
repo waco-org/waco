@@ -47,12 +47,19 @@
   become: true
   when: ansible_facts['os_family'] == 'Debian'
 
-# Hiwthi has no release yet. Its install, like uv's (role python,
-# uv-release.yml), waits for the release format: see waco-conversation
-# phase4-status.md.
-- name: Fail if a Hiwthi release is asked for
-  ansible.builtin.fail:
-    msg: >-
-      hiwthi_version is {{ hiwthi_version }}, but this collection can't install Hiwthi
-      releases yet: leave hiwthi_version empty.
+# A bare executable: the checksum decides, so a different hiwthi_version
+# replaces the installed one, and an unchanged one downloads nothing.
+- name: Install Hiwthi {{ hiwthi_version }}
+  ansible.builtin.get_url:
+    url: "{{ hiwthi_release_url }}/{{ hiwthi_file }}"
+    dest: /usr/local/bin/hiwthi
+    checksum: "sha256:{{ hiwthi_release_url }}/SHA256SUMS"
+    owner: root
+    group: root
+    mode: "0755"
+  register: hiwthi_download
+  until: hiwthi_download is succeeded
+  retries: 3
+  delay: 3
+  become: true
   when: hiwthi_version | length > 0
