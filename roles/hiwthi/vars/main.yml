@@ -7,3 +7,8 @@
 hiwthi_mise_rpm_url: https://mise.jdx.dev/rpm
 hiwthi_mise_deb_url: https://mise.jdx.dev/deb
 hiwthi_mise_key_url: https://mise.jdx.dev/gpg-key.pub
+
+# Hiwthi's release files: a static executable per architecture and one
+# SHA256SUMS (from-hiwthi.md in waco-conversation, 2026-11-15)
+hiwthi_release_url: https://github.com/waco-org/hiwthi/releases/download/v{{ hiwthi_version }}
+hiwthi_file: hiwthi-{{ hiwthi_version }}-linux-{{ ansible_facts['architecture'] }}

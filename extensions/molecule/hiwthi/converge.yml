@@ -1,7 +1,34 @@
 ---
+# Installs Hiwthi's test release over a fake older one, as when a machine's
+# hiwthi_version moves. The fake is planted only once, so the idempotence run
+# changes nothing.
 - name: Converge
   hosts: all
   tasks:
-    - name: Install the tools Hiwthi calls
+    - name: Check whether the fake install was made
+      ansible.builtin.stat:
+        path: /var/tmp/waco-hiwthi-seeded
+      register: test_seeded
+
+    - name: Make the fake install
+      when: not test_seeded.stat.exists
+      become: true
+      block:
+        - name: Plant an older hiwthi
+          ansible.builtin.copy:
+            content: "#!/bin/sh\necho hiwthi 0.0.0\n"
+            dest: /usr/local/bin/hiwthi
+            mode: "0755"
+
+        - name: Remember the planting
+          ansible.builtin.copy:
+            content: "seeded\n"
+            dest: /var/tmp/waco-hiwthi-seeded
+            mode: "0644"
+
+    - name: Install Hiwthi and the tools it calls
       ansible.builtin.include_role:
         name: waco_org.waco.hiwthi
+      vars:
+        # A pre-release, published to test the release machinery
+        hiwthi_version: 0.0.1

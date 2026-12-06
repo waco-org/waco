@@ -2,6 +2,8 @@
 # Workstation as Code
 # Copyright Nicola Musatti 2026.
 
-# The Hiwthi release installed into /usr/local/bin; empty until Hiwthi's first
-# release
+# The Hiwthi release installed as /usr/local/bin/hiwthi, as X.Y.Z (no v).
+# Empty installs none: Hiwthi has only test pre-releases so far. Once it has
+# real ones, empty will mean the latest (waco-conversation phase4-status.md,
+# "Version pinning").
 hiwthi_version: ""
