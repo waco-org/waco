@@ -32,5 +32,5 @@
       when: not test_unavailable
 
     - name: Try to install VirtualBox where Oracle has no repository
-      ansible.builtin.include_tasks: ../virtualbox/unavailable.yml
+      ansible.builtin.include_tasks: ../virtualbox/tasks/unavailable.yml
       when: test_unavailable
