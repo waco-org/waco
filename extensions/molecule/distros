@@ -3,8 +3,8 @@
 # image in Dockerfile.j2. Read by scripts/molecule-matrix and the CI workflow.
 rockylinux10
 rockylinux9
+fedora45
 fedora44
-fedora43
 ubuntu2604
 ubuntu2404
 ubuntu2204

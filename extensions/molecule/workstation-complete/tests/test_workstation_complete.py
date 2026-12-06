@@ -1,14 +1,30 @@
 import os
+from pathlib import Path
 
 import testinfra.utils.ansible_runner
+import yaml
 
 testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(
     os.environ['MOLECULE_INVENTORY_FILE']
 ).get_hosts('all')
 
 
+ROOT = Path(__file__).resolve().parents[4]
+
+
 # Each component has its own scenario; this one checks that the workstation
 # role applies them together.
+
+
+# The converge step leaves VirtualBox out where the app catalog marks it
+# unavailable (Fedora 45)
+def has_virtualbox(host):
+    catalog = yaml.safe_load((ROOT / 'roles/apps/vars/catalog.yml').read_text())
+    sources = catalog['apps_catalog']['virtualbox']['sources']
+    info = host.system_info
+    key = f"{info.distribution}-{info.release.split('.')[0]}"
+    return 'unavailable' not in sources.get(key, {})
+
 
 def test_user(host):
     assert host.user('user').exists
@@ -30,7 +46,7 @@ def test_user_entry(host):
     user = host.user('user')
     assert user.uid == 1001
     assert user.gid == 1001
-    assert 'vboxusers' in user.groups
+    assert ('vboxusers' in user.groups) == has_virtualbox(host)
     admin = 'sudo' if host.system_info.distribution == 'ubuntu' else 'wheel'
     assert admin in user.groups
 
@@ -45,9 +61,10 @@ def test_docker_account(host):
 
 def test_components(host):
     for command in ('docker --version', 'mvn --version', 'packer -version',
-                    'vagrant --version', 'vboxmanage --version', 'uv --version',
+                    'vagrant --version', 'uv --version',
                     'age --version', 'mise --version'):
         assert host.run(command).rc == 0, command
+    assert (host.run('vboxmanage --version').rc == 0) == has_virtualbox(host)
     # code refuses to run as root
     assert host.file('/usr/bin/code').exists
 

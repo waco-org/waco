@@ -1,11 +1,20 @@
 import os
 from pathlib import Path
 
+import pytest
 import testinfra.utils.ansible_runner
 
 testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(
     os.environ['MOLECULE_INVENTORY_FILE']
 ).get_hosts('all')
+
+
+# The scenario leaves this file where the app catalog marks VirtualBox
+# unavailable and the role refused to install it.
+@pytest.fixture(autouse=True)
+def _available(host):
+    if host.file('/var/tmp/waco-virtualbox-unavailable').exists:
+        pytest.skip('VirtualBox is unavailable here (app catalog)')
 
 ROOT = Path(__file__).resolve().parents[4]
 SHIPPED = ROOT / 'roles/virtualbox/files/oracle_vbox_2016.asc'

@@ -29,9 +29,15 @@
     waco_has_python: true
     waco_has_hiwthi: true
     waco_apps: [grsync, packer, simple-scan, vagrant, virtualbox, vscode]
-    # As a machine's settings would drop an app of its type
-    waco_apps_exclude: [simple-scan]
+    # As a machine's settings would drop an app of its type, and VirtualBox
+    # where the app catalog marks it unavailable (Fedora 45)
+    test_catalog: "{{ lookup('file', playbook_dir ~ '/../../../roles/apps/vars/catalog.yml') | from_yaml }}"
+    test_no_virtualbox: >-
+      {{ ((ansible_facts['distribution'] | lower) ~ '-' ~ ansible_facts['distribution_major_version'])
+         in (test_catalog.apps_catalog.virtualbox.sources | dict2items
+            | selectattr('value.unavailable', 'defined') | map(attribute='key') | list) }}
+    waco_apps_exclude: "{{ ['simple-scan'] + (test_no_virtualbox | ternary(['virtualbox'], [])) }}"
     # uid 1001 like a second account, so that the docker account gets 1000;
     # vboxusers only exists once VirtualBox is installed, later in the run
     waco_users:
-      - {name: user, uid: 1001, admin: true, groups: [vboxusers]}
+      - {name: user, uid: 1001, admin: true, groups: "{{ test_no_virtualbox | ternary([], ['vboxusers']) }}"}

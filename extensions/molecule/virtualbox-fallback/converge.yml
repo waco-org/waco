@@ -4,8 +4,17 @@
 # The download comes from a file:// URL holding Oracle's key, so the test
 # doesn't depend on Oracle's server, which often answers 410 Gone (the reason
 # the key is shipped); scripts/check-repo-keys watches the real URL.
+#
+# Where the app catalog marks VirtualBox unavailable, the role must stop with
+# its own message instead, as in the virtualbox scenario.
 - name: Converge
   hosts: all
+  vars:
+    test_catalog: "{{ lookup('file', playbook_dir ~ '/../../../roles/apps/vars/catalog.yml') | from_yaml }}"
+    test_unavailable: >-
+      {{ ((ansible_facts['distribution'] | lower) ~ '-' ~ ansible_facts['distribution_major_version'])
+         in (test_catalog.apps_catalog.virtualbox.sources | dict2items
+            | selectattr('value.unavailable', 'defined') | map(attribute='key') | list) }}
   pre_tasks:
     - name: Put Oracle's key where the fallback will fetch it
       ansible.builtin.copy:
@@ -13,8 +22,15 @@
         dest: /var/tmp/oracle_vbox_2016.asc
         mode: "0644"
       become: true
-  roles:
-    - role: waco_org.waco.virtualbox
+  tasks:
+    - name: Install VirtualBox, falling back to the downloaded key
+      ansible.builtin.include_role:
+        name: waco_org.waco.virtualbox
       vars:
         virtualbox_key_src: "{{ playbook_dir }}/wrong-key.asc"
         virtualbox_key_url: file:///var/tmp/oracle_vbox_2016.asc
+      when: not test_unavailable
+
+    - name: Try to install VirtualBox where Oracle has no repository
+      ansible.builtin.include_tasks: ../virtualbox/tasks/unavailable.yml
+      when: test_unavailable
